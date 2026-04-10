@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>BODY·OS</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300&display=swap');
+@font-face{font-family:'JBMono';src:local('JetBrains Mono'),local('JetBrainsMono');font-weight:300;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --txt:#fff;--txt2:rgba(255,255,255,0.45);--txt3:rgba(255,255,255,0.20);
+  --blue:#007AFF;--green:#34C759;--red:#FF3B30;--yel:#FF9500;
+  --glass:rgba(5,5,8,0.72);--glass2:rgba(5,5,8,0.82);
+  --border:rgba(255,255,255,0.07);
+  --f:'JetBrains Mono','JBMono',monospace;
+  --sf:-apple-system,'SF Pro Display','SF Pro Text','Helvetica Neue',Arial,sans-serif;
+  --nav:80px;--r:20px;
+}
+html,body{
+  height:100%;
+  background:url('img/111.jpg') center/cover no-repeat fixed;
+  color:var(--txt);font-family:var(--f);font-weight:300;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+  transition:background-image .3s ease;
+}
+#app{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;}
+.page{display:none;padding:40px 22px 112px;min-height:100%;}
+.page.active{display:block;}
+
+/* PAGE HEADER */
+.ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;padding:0 2px;}
+.ph-title{font-size:10px;letter-spacing:.20em;color:rgba(255,255,255,0.55);text-transform:uppercase;}
+.ph-date{font-size:10px;color:rgba(255,255,255,0.38);letter-spacing:.05em;}
+
+/* GLASS CARD */
+.card{
+  background:var(--glass);
+  backdrop-filter:blur(18px) saturate(110%);
+  -webkit-backdrop-filter:blur(18px) saturate(110%);
+  border:1px solid var(--border);
+  border-radius:var(--r);
+  margin-bottom:24px;
+  overflow:hidden;position:relative;
+  transform-style:preserve-3d;
+  transition:transform .08s ease;will-change:transform;
+}
+.card-pad{padding:22px 20px;}
+.ch{font-size:9px;letter-spacing:.15em;color:var(--txt2);text-transform:uppercase;margin-bottom:18px;}
+
+/* MACRO ROW */
+.mr{display:flex;gap:0;}
+.mc{flex:1;padding:14px 10px 14px 0;}
+.mc:last-child{padding-right:0;}
+.mc+.mc{border-left:1px solid rgba(255,255,255,0.05);padding-left:12px;}
+.mc .lbl{font-size:8px;letter-spacing:.13em;text-transform:uppercase;display:block;margin-bottom:10px;color:rgba(255,255,255,0.50);}
+.mc .num{font-family:var(--sf);font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1;color:#fff;}
+.mc .unt{font-size:9px;color:var(--txt3);margin-left:2px;font-family:var(--sf);}
+.mc-c .lbl,.mc-p .lbl,.mc-f .lbl{color:rgba(255,255,255,0.50);}
+.bw{height:2px;background:rgba(255,255,255,0.07);border-radius:1px;margin-top:12px;}
+.bf{height:100%;border-radius:1px;transition:width .7s cubic-bezier(.4,0,.2,1);}
+
+/* CAL ROWS */
+.cr{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+.cr:last-child{border-bottom:none;}
+.cr .lbl{font-size:9px;letter-spacing:.10em;color:var(--txt2);text-transform:uppercase;}
+.cr .val{font-family:var(--sf);font-size:18px;font-weight:600;letter-spacing:-.01em;}
+
+/* CHART */
+.chart-inner{padding:22px 20px 18px;}
+.chart-box{position:relative;}
+
+/* GAUGE */
+.gw{position:relative;display:flex;align-items:center;justify-content:center;}
+.gc{position:absolute;text-align:center;}
+.gc .gv{font-family:var(--sf);font-size:28px;font-weight:600;}
+.gc .gl{font-size:8px;color:var(--txt2);letter-spacing:.10em;text-transform:uppercase;margin-top:3px;}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:16px;}
+.tb{font-family:var(--f);font-size:8px;letter-spacing:.10em;text-transform:uppercase;color:var(--txt2);
+    background:transparent;border:1px solid rgba(255,255,255,0.09);border-radius:6px;padding:5px 12px;cursor:pointer;transition:all .12s;}
+.tb.on{color:#fff;background:rgba(255,255,255,0.09);border-color:rgba(255,255,255,0.20);}
+
+/* COMP LEGEND */
+.cleg{margin-bottom:14px;}
+.cl-row{display:flex;align-items:center;margin-bottom:7px;}
+.cl-dot{width:7px;height:7px;border-radius:50%;margin-right:8px;flex-shrink:0;}
+.cl-name{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,0.50);flex:1;}
+.cl-pct{font-family:var(--sf);font-size:11px;font-weight:600;color:rgba(255,255,255,0.85);}
+
+/* HOLOGRAPHIC CARD */
+.hcard{
+  margin-bottom:24px;border-radius:var(--r);overflow:hidden;
+  background:rgba(8,8,10,0.72);
+  backdrop-filter:blur(18px) saturate(110%);
+  -webkit-backdrop-filter:blur(18px) saturate(110%);
+  border:1px solid rgba(255,255,255,0.09);
+  transform-style:preserve-3d;transition:transform .09s ease;will-change:transform;position:relative;
+}
+.hc-top{display:flex;justify-content:space-between;align-items:center;padding:13px 18px 12px;background:rgba(0,0,0,0.20);}
+.hc-logo{font-size:13px;letter-spacing:.04em;color:#fff;line-height:1;font-style:italic;}
+.hc-name{font-size:11px;letter-spacing:.04em;color:rgba(255,255,255,0.50);}
+.hc-body{position:relative;height:178px;background:#0e0e0e;
+  background-image:radial-gradient(circle,rgba(255,255,255,0.19) 1.1px,transparent 1.1px);
+  background-size:5.2px 5.2px;overflow:hidden;}
+.hc-reveal{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;padding:0 24px;}
+.hc-big{font-family:var(--sf);font-size:88px;font-weight:700;letter-spacing:-.04em;line-height:1;color:#fff;
+  text-shadow:0 0 60px rgba(255,255,255,0.15);display:flex;align-items:flex-start;}
+.hc-big .hb-sign{font-family:var(--sf);font-size:34px;margin-top:18px;color:rgba(255,255,255,0.55);font-weight:600;}
+.hc-big .hb-unit{font-family:var(--sf);font-size:30px;margin-top:16px;color:rgba(255,255,255,0.50);font-weight:600;}
+.hc-sub{font-size:9px;color:rgba(255,255,255,0.30);letter-spacing:.12em;text-transform:uppercase;}
+.hc-adj{display:flex;align-items:center;gap:18px;margin-top:5px;}
+.hc-adj button{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.13);
+  color:#fff;font-family:var(--f);font-size:15px;width:34px;height:34px;border-radius:9px;
+  cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent;}
+.hc-adj button:active{background:rgba(255,255,255,0.18);}
+.hc-pct{font-family:var(--sf);font-size:16px;font-weight:600;color:var(--green);min-width:52px;text-align:center;}
+#foilCanvas{position:absolute;inset:0;z-index:2;touch-action:none;cursor:crosshair;}
+.hc-hint{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;
+  align-items:flex-end;justify-content:center;padding-bottom:14px;
+  font-size:8px;letter-spacing:.16em;color:rgba(255,255,255,0.26);
+  text-transform:uppercase;transition:opacity .5s;}
+.hc-bot{display:flex;justify-content:space-between;align-items:flex-end;
+  padding:11px 18px 13px;background:rgba(0,0,0,0.20);}
+.hc-bl .hb-l1,.hc-br .hb-l1{font-size:8.5px;letter-spacing:.09em;color:rgba(100,220,190,0.75);font-family:var(--f);}
+.hc-bl .hb-l2,.hc-br .hb-l2{font-size:8px;letter-spacing:.06em;color:rgba(100,220,190,0.45);margin-top:2px;}
+.hc-br{text-align:right;}
+
+/* WEIGHT STATS */
+.w-stats{display:flex;justify-content:space-around;padding:14px 0 4px;
+  border-top:1px solid rgba(255,255,255,0.05);margin-top:14px;}
+.w-stat{text-align:center;}
+.w-stat .wsv{font-family:var(--sf);font-size:17px;font-weight:600;line-height:1;}
+.w-stat .wsl{font-size:8px;color:var(--txt2);letter-spacing:.08em;text-transform:uppercase;margin-top:4px;}
+
+/* LOG */
+.st{font-size:8px;letter-spacing:.16em;color:rgba(255,255,255,0.40);text-transform:uppercase;margin:26px 2px 12px;}
+.st:first-child{margin-top:0;}
+.af{
+  background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:18px;
+}
+.af .fl{color:rgba(255,255,255,0.45);}
+.af .fi,.af .fs{background:rgba(0,0,0,0.35);border-color:rgba(255,255,255,0.08);color:#fff;}
+.af .fi::placeholder{color:rgba(255,255,255,0.20);}
+.af .ba{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#fff;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.fr.full{grid-template-columns:1fr;}
+.fl{font-size:8px;letter-spacing:.10em;color:var(--txt2);text-transform:uppercase;margin-bottom:4px;}
+.fi,.fs{background:rgba(0,0,0,0.30);border:1px solid rgba(255,255,255,0.07);color:#fff;font-family:var(--f);
+  font-size:11px;border-radius:9px;padding:10px 12px;width:100%;outline:none;transition:border-color .12s;}
+.fi:focus,.fs:focus{border-color:rgba(79,140,255,.4);}
+.fi::placeholder{color:var(--txt3);}
+.fs option{background:#1c1c1c;}
+.ba{width:100%;background:rgba(79,140,255,.10);border:1px solid rgba(79,140,255,.22);color:var(--blue);
+  font-family:var(--f);font-size:9px;letter-spacing:.12em;text-transform:uppercase;
+  border-radius:9px;padding:12px;cursor:pointer;transition:all .12s;margin-top:4px;}
+.ba:active{background:rgba(79,140,255,.22);}
+.li{display:flex;justify-content:space-between;align-items:center;
+  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:13px;padding:13px 15px;margin-bottom:8px;}
+.ln{font-size:11px;color:#fff;}
+.lm{font-size:8px;color:var(--txt2);margin-top:3px;letter-spacing:.04em;}
+.lk{font-family:var(--lcd);font-size:13px;font-weight:700;color:#fff;}
+.ld{background:transparent;border:none;color:var(--txt3);font-size:18px;cursor:pointer;padding:0 0 0 12px;line-height:1;}
+.emp{text-align:center;padding:22px 0;font-size:9px;color:var(--txt3);letter-spacing:.08em;}
+
+/* SETTINGS */
+.sg{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:16px;}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.04);}
+.sr:last-child{border-bottom:none;}
+.sl{font-size:10px;letter-spacing:.06em;color:var(--txt2);}
+.si{background:rgba(0,0,0,0.30);border:1px solid rgba(255,255,255,0.07);color:#fff;font-family:var(--f);
+  font-size:12px;border-radius:7px;padding:6px 10px;width:88px;text-align:right;outline:none;}
+.su{font-size:9px;color:var(--txt3);margin-left:5px;}
+.ss{width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);color:#fff;
+  font-family:var(--f);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  border-radius:12px;padding:14px;cursor:pointer;transition:all .12s;margin-top:4px;}
+.ss:active{background:rgba(255,255,255,0.16);}
+.coeff-hint{font-size:8px;color:var(--txt3);letter-spacing:.06em;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.04);}
+
+/* NAV – floating capsule (ref 33) */
+#nav{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%);
+  width:auto;height:auto;
+  background:rgba(12,12,16,0.82);
+  backdrop-filter:blur(32px) saturate(160%);
+  -webkit-backdrop-filter:blur(32px) saturate(160%);
+  border:1px solid rgba(255,255,255,0.10);
+  border-radius:60px;
+  display:flex;align-items:center;justify-content:center;
+  gap:4px;padding:10px 14px;
+  z-index:100;
+  box-shadow:0 8px 32px rgba(0,0,0,0.45);
+}
+.nb{display:flex;align-items:center;justify-content:center;
+  background:none;border:none;cursor:pointer;
+  width:46px;height:46px;border-radius:50px;
+  -webkit-tap-highlight-color:transparent;transition:background .15s;}
+.nb.on{background:rgba(255,255,255,0.12);}
+.nb svg{width:22px;height:22px;}
+.nb svg path,.nb svg rect,.nb svg circle{stroke:rgba(255,255,255,0.32);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .15s;}
+.nb.on svg path,.nb.on svg rect,.nb.on svg circle{stroke:rgba(255,255,255,0.92);}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TODAY -->
+<section id="pg-today" class="page active">
+  <div class="ph"><span class="ph-title">BODY · OS</span><span class="ph-date" id="d-today"></span></div>
+
+  <div class="card" data-tilt>
+    <div class="card-pad">
+      <div class="ch">今日目标</div>
+      <div class="mr">
+        <div class="mc mc-c"><span class="lbl">碳水</span><span class="num" id="t-c">—</span><span class="unt">g</span></div>
+        <div class="mc mc-p"><span class="lbl">蛋白质</span><span class="num" id="t-p">—</span><span class="unt">g</span></div>
+        <div class="mc mc-f"><span class="lbl">脂肪</span><span class="num" id="t-f">—</span><span class="unt">g</span></div>
+      </div>
+      <div class="coeff-hint">系数 碳水 <span id="cc">—</span> · 蛋白质 <span id="cp">—</span> · 脂肪 <span id="cf">—</span> g/kg · 缺口 <span id="cdp">—</span>%</div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="card-pad">
+      <div class="ch">今日摄入</div>
+      <div class="mr">
+        <div class="mc mc-c"><span class="lbl">碳水</span><span class="num" id="i-c">0</span><span class="unt">g</span>
+          <div class="bw"><div class="bf" id="b-c" style="background:var(--blue);width:0%"></div></div></div>
+        <div class="mc mc-p"><span class="lbl">蛋白质</span><span class="num" id="i-p">0</span><span class="unt">g</span>
+          <div class="bw"><div class="bf" id="b-p" style="background:var(--green);width:0%"></div></div></div>
+        <div class="mc mc-f"><span class="lbl">脂肪</span><span class="num" id="i-f">0</span><span class="unt">g</span>
+          <div class="bw"><div class="bf" id="b-f" style="background:var(--yel);width:0%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="card-pad">
+      <div class="ch">仍需摄入</div>
+      <div class="mr">
+        <div class="mc mc-c"><span class="lbl">碳水</span><span class="num" id="r-c">—</span><span class="unt">g</span></div>
+        <div class="mc mc-p"><span class="lbl">蛋白质</span><span class="num" id="r-p">—</span><span class="unt">g</span></div>
+        <div class="mc mc-f"><span class="lbl">脂肪</span><span class="num" id="r-f">—</span><span class="unt">g</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="card-pad">
+      <div class="ch">热量总览</div>
+      <div class="cr"><span class="lbl">基础代谢 BMR</span><span class="val" id="bmr-d"></span></div>
+      <div class="cr"><span class="lbl">今日摄入</span><span class="val" id="ik-d"></span></div>
+      <div class="cr"><span class="lbl">运动消耗</span><span class="val" id="ek-d"></span></div>
+      <div class="cr" style="margin-top:4px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);border-bottom:none;">
+        <span class="lbl" style="color:#fff;">实际缺口</span>
+        <span class="val" id="ak-d" style="color:var(--green);"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOLOGRAPHIC SCRATCH CARD -->
+  <div class="hcard" id="hcard">
+    <div class="hc-top">
+      <span class="hc-logo">B·O</span>
+      <span class="hc-name" id="hc-uname">For You</span>
+    </div>
+    <div class="hc-body" id="hcBody">
+      <div class="hc-reveal">
+        <span style="font-size:8px;letter-spacing:.14em;color:rgba(255,255,255,0.32);text-transform:uppercase;">目标热量缺口</span>
+        <div class="hc-big"><span class="hb-sign">−</span><span id="hc-pct">20</span><span class="hb-unit">%</span></div>
+        <div class="hc-sub" id="hc-stat">—</div>
+        <div class="hc-adj">
+          <button id="hc-dn">−</button>
+          <span class="hc-pct" id="hc-tkcal">—</span>
+          <button id="hc-up">+</button>
+        </div>
+      </div>
+      <canvas id="foilCanvas"></canvas>
+      <div class="hc-hint" id="hcHint">SCRATCH TO REVEAL</div>
+    </div>
+    <div class="hc-bot">
+      <div class="hc-bl"><div class="hb-l1">DEFICIT · TARGET</div><div class="hb-l2" id="hc-tkcal2">— KCAL/DAY</div></div>
+      <div class="hc-br"><div class="hb-l1">GOAL</div><div class="hb-l2" id="hc-stat2">MONITORING</div></div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="chart-inner">
+      <div class="ch">营养摄入 vs 目标</div>
+      <div class="chart-box" style="height:186px;"><canvas id="macroChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="chart-inner">
+      <div class="ch">缺口达成率</div>
+      <div class="gw" style="height:136px;">
+        <canvas id="gaugeChart"></canvas>
+        <div class="gc" style="bottom:8px;"><div class="gv" id="gpct">0%</div><div class="gl">完成度</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOG -->
+<section id="pg-log" class="page">
+  <div class="ph"><span class="ph-title">记录</span><span class="ph-date" id="d-log"></span></div>
+  <div class="st">添加食物</div>
+  <div class="af">
+    <div class="fr full"><div><div class="fl">食物名称</div><input id="fn" class="fi" type="text" placeholder="例：米饭 150g"></div></div>
+    <div class="fr">
+      <div><div class="fl">碳水 (g)</div><input id="fc" class="fi" type="number" min="0" step=".1" placeholder="0"></div>
+      <div><div class="fl">蛋白质 (g)</div><input id="fp" class="fi" type="number" min="0" step=".1" placeholder="0"></div>
+    </div>
+    <div class="fr">
+      <div><div class="fl">脂肪 (g)</div><input id="ff" class="fi" type="number" min="0" step=".1" placeholder="0"></div>
+      <div><div class="fl">热量 (kcal)</div><input id="fk" class="fi" type="number" placeholder="自动" readonly style="color:var(--txt2);"></div>
+    </div>
+    <button class="ba" onclick="addFood()">+ 添加食物</button>
+  </div>
+  <div class="st">今日食物记录</div>
+  <div id="food-list"><div class="emp">暂无记录</div></div>
+  <div style="height:1px;background:rgba(255,255,255,0.06);margin:22px 0;"></div>
+  <div class="st" style="margin-top:0;">添加运动</div>
+  <div class="af">
+    <div class="fr full"><div><div class="fl">运动项目</div>
+      <select id="ex-t" class="fs">
+        <option value="">选择运动项目</option>
+        <optgroup label="平地走"><option value="walk|3.8">平地走（每小时）</option></optgroup>
+        <optgroup label="爬坡走"><option value="s5|5.5">爬坡走 坡度5°</option><option value="s10|8.0">爬坡走 坡度10°</option></optgroup>
+        <optgroup label="跑步">
+          <option value="r6|5.5">跑步 6km/h</option><option value="r7|7.2">跑步 7km/h</option>
+          <option value="r8|9.5">跑步 8km/h</option><option value="r9|9.6">跑步 9km/h</option>
+          <option value="r12|10.1">跑步 12km/h</option><option value="r15|10.9">跑步 15km/h</option>
+          <option value="r16|12.7">跑步 16km/h</option>
+        </optgroup>
+        <optgroup label="户外骑行">
+          <option value="b10|3.6">骑行 10km/h</option><option value="b15|5.5">骑行 15km/h</option>
+          <option value="b18|6.5">骑行 18km/h</option><option value="b27|7.5">骑行 27km/h</option>
+          <option value="b31|10.0">骑行 31km/h</option><option value="b34|12.0">骑行 34km/h</option>
+        </optgroup>
+        <optgroup label="室内单车">
+          <option value="ib1|4.8">室内单车 50-90W</option><option value="ib2|6.8">室内单车 90-100W</option>
+          <option value="ib3|8.8">室内单车 100-160W</option><option value="ib4|11.0">室内单车 160-200W</option>
+          <option value="ib5|14.0">室内单车 200-270W</option>
+        </optgroup>
+        <optgroup label="游泳"><option value="sw1|4.2">游泳 慢速</option><option value="sw2|7.7">游泳 中速</option><option value="sw3|9.2">游泳 快速</option></optgroup>
+        <optgroup label="球类">
+          <option value="bb|6.1">篮球</option><option value="so|7.0">足球</option><option value="vb|4.1">排球</option>
+          <option value="te|8.9">网球</option><option value="tt|6.6">乒乓球</option><option value="ba|7.4">羽毛球</option>
+        </optgroup>
+        <optgroup label="其他">
+          <option value="al|2.3">跳操 轻松</option><option value="am|4.0">跳操 中等</option><option value="ah|6.0">跳操 剧烈</option>
+          <option value="yo|3.1">瑜伽</option><option value="da|5.0">舞蹈</option><option value="el|5.0">椭圆仪</option>
+          <option value="pi|3.0">普拉提</option><option value="st|8.0">爬楼（上）</option>
+          <option value="rw1|7.0">划船机 100W</option><option value="rw2|8.5">划船机 150W</option><option value="rw3|12.0">划船机 200W</option>
+          <option value="bx|5.5">拳击 沙袋</option><option value="jr|8.8">跳绳</option>
+        </optgroup>
+      </select>
+    </div></div>
+    <div class="fr">
+      <div><div class="fl">时长（分钟）</div><input id="ex-d" class="fi" type="number" min="1" placeholder="30"></div>
+      <div><div class="fl">消耗（kcal）</div><input id="ex-k" class="fi" type="number" placeholder="自动" readonly style="color:var(--txt2);"></div>
+    </div>
+    <button class="ba" onclick="addEx()">+ 添加运动</button>
+  </div>
+  <div class="st">今日运动记录</div>
+  <div id="ex-list"><div class="emp">暂无记录</div></div>
+</section>
+
+<!-- CHARTS -->
+<section id="pg-charts" class="page">
+  <div class="ph"><span class="ph-title">图表</span></div>
+
+  <div class="card" data-tilt>
+    <div class="chart-inner">
+      <div class="ch">营养达标率</div>
+      <div class="tabs">
+        <button class="tb on" id="ct-w" onclick="swComp('week')">本周</button>
+        <button class="tb" id="ct-m" onclick="swComp('month')">本月</button>
+      </div>
+      <div class="cleg">
+        <div class="cl-row"><span class="cl-dot" style="background:#007AFF;"></span><span class="cl-name">碳水</span><span class="cl-pct" id="cl-c">—%</span></div>
+        <div class="cl-row"><span class="cl-dot" style="background:#34C759;"></span><span class="cl-name">蛋白质</span><span class="cl-pct" id="cl-p">—%</span></div>
+        <div class="cl-row"><span class="cl-dot" style="background:#FF9500;"></span><span class="cl-name">脂肪</span><span class="cl-pct" id="cl-f">—%</span></div>
+      </div>
+      <div class="chart-box" style="height:120px;"><canvas id="compChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" data-tilt>
+    <div class="chart-inner">
+      <div class="ch">热量缺口趋势</div>
+      <div class="tabs">
+        <button class="tb on" id="dt-w" onclick="swDef('week')">本周</button>
+        <button class="tb" id="dt-m" onclick="swDef('month')">本月</button>
+      </div>
+      <div class="chart-box" style="height:154px;"><canvas id="defChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Weight + Monthly side by side -->
+  <div style="display:flex;gap:12px;margin-bottom:24px;align-items:stretch;">
+    <div class="card" data-tilt style="flex:1;margin-bottom:0;display:flex;flex-direction:column;">
+      <div style="padding:16px 14px 14px;display:flex;flex-direction:column;flex:1;">
+        <div class="ch">体重追踪</div>
+        <div style="flex:1;position:relative;min-height:0;"><canvas id="wChart" style="position:absolute;inset:0;width:100%!important;height:100%!important;"></canvas></div>
+        <div class="w-stats" style="padding:10px 0 0;margin-top:8px;flex-shrink:0;">
+          <div class="w-stat"><div class="wsv" id="w-cur" style="font-size:13px;">—</div><div class="wsl">当前</div></div>
+          <div class="w-stat"><div class="wsv" id="w-dl" style="font-size:12px;">—</div><div class="wsl">7日</div></div>
+          <div class="w-stat"><div class="wsv" id="w-days" style="font-size:13px;">0</div><div class="wsl">天数</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card" data-tilt style="flex:1;margin-bottom:0;">
+      <div class="chart-inner" style="padding:16px 14px 14px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;">
+          <div class="ch" style="margin-bottom:0;">月度完成</div>
+          <div id="heat-stats" style="font-size:7.5px;color:var(--txt2);"></div>
+        </div>
+        <canvas id="monthHeat" style="width:100%;display:block;"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weight input -->
+  <div class="card" data-tilt>
+    <div class="card-pad" style="padding:16px 20px;">
+      <div style="display:flex;gap:8px;">
+        <input id="w-in" class="fi" type="number" step=".1" min="30" max="300" placeholder="记录今日体重 (kg)" style="flex:1;">
+        <button onclick="logW()" class="ba" style="width:auto;padding:10px 18px;margin:0;flex-shrink:0;">记录</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="pg-settings" class="page">
+  <div class="ph"><span class="ph-title">个人设置</span></div>
+  <div class="st" style="margin-top:0;">基础信息</div>
+  <div class="sg">
+    <div class="sr"><span class="sl">性别</span><select id="s-g" class="si" style="width:70px;text-align:left;padding:6px 8px;"><option value="male">男</option><option value="female">女</option></select></div>
+    <div class="sr"><span class="sl">年龄</span><div style="display:flex;align-items:center;"><input id="s-a" class="si" type="number" min="10" max="100" placeholder="25"><span class="su">岁</span></div></div>
+    <div class="sr"><span class="sl">身高</span><div style="display:flex;align-items:center;"><input id="s-h" class="si" type="number" min="100" max="250" placeholder="175"><span class="su">cm</span></div></div>
+    <div class="sr"><span class="sl">体重</span><div style="display:flex;align-items:center;"><input id="s-w" class="si" type="number" min="30" max="200" step=".1" placeholder="70"><span class="su">kg</span></div></div>
+  </div>
+  <div class="st">营养系数</div>
+  <div class="sg">
+    <div class="sr"><span class="sl">碳水系数</span><div style="display:flex;align-items:center;"><input id="s-cc" class="si" type="number" min="1" max="8" step=".1" placeholder="3.0"><span class="su">g/kg</span></div></div>
+    <div class="sr"><span class="sl">蛋白质系数</span><div style="display:flex;align-items:center;"><input id="s-cp" class="si" type="number" min=".5" max="5" step=".1" placeholder="2.0"><span class="su">g/kg</span></div></div>
+    <div class="sr"><span class="sl">脂肪系数</span><div style="display:flex;align-items:center;"><input id="s-cf" class="si" type="number" min=".3" max="3" step=".1" placeholder="1.0"><span class="su">g/kg</span></div></div>
+  </div>
+  <div class="st">参考数据</div>
+  <div class="sg">
+    <div class="sr"><span class="sl">基础代谢 BMR</span><div style="display:flex;align-items:center;"><span id="bmr-pv" style="font-family:var(--sf);font-size:16px;font-weight:600;color:var(--green);">—</span><span class="su">kcal/day</span></div></div>
+  </div>
+  <button class="ss" onclick="saveSt()">保存设置</button>
+</section>
+</div>
+
+<nav id="nav">
+  <button class="nb on" data-p="today" onclick="goPage('today',this)" title="今日">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+  </button>
+  <button class="nb" data-p="log" onclick="goPage('log',this)" title="记录">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="nb" data-p="charts" onclick="goPage('charts',this)" title="图表">
+    <svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+  </button>
+  <button class="nb" data-p="settings" onclick="goPage('settings',this)" title="设置">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+  </button>
+</nav>
+
+<script>
+// ── GLOW PLUGIN ──
+Chart.register({
+  id:'glow',
+  beforeDatasetDraw(chart,args){
+    const ds=chart.data.datasets[args.index];
+    if(ds.glow){const c=chart.ctx;c.save();c.shadowBlur=ds.glowBlur||16;c.shadowColor=ds.glow;}
+  },
+  afterDatasetDraw(chart,args){if(chart.data.datasets[args.index].glow)chart.ctx.restore();}
+});
+
+// ── DOT-FILL PLUGIN (ref 7) ──
+Chart.register({
+  id:'dotFill',
+  afterDatasetsDraw(chart){
+    chart.data.datasets.forEach((ds,idx)=>{
+      if(!ds.dotFill)return;
+      const{ctx,chartArea:{top,bottom,left,right}}=chart;
+      const meta=chart.getDatasetMeta(idx);
+      const pts=meta.data;
+      if(!pts||!pts.length)return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x,pts[0].y);
+      for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);
+      ctx.lineTo(pts[pts.length-1].x,bottom);
+      ctx.lineTo(pts[0].x,bottom);
+      ctx.closePath();ctx.clip();
+      const ch=bottom-top,sp=5.5;
+      for(let x=left;x<=right;x+=sp){
+        for(let y=top;y<=bottom;y+=sp){
+          const t=1-(y-top)/ch;
+          ctx.globalAlpha=t*0.50+0.03;
+          ctx.fillStyle=ds.dotFillColor||'rgba(0,229,160,1)';
+          ctx.beginPath();ctx.arc(x,y,1.1,0,Math.PI*2);ctx.fill();
+        }
+      }
+      ctx.globalAlpha=1;ctx.restore();
+    });
+  }
+});
+
+// ── STORE ──
+const DEF={gender:'male',age:25,height:175,weight:70,cC:3.0,cP:2.0,cF:1.0,dp:20};
+const gS=()=>{const s=localStorage.getItem('bos_s');return s?{...DEF,...JSON.parse(s)}:{...DEF};};
+const sS=o=>localStorage.setItem('bos_s',JSON.stringify(o));
+const tK=()=>new Date().toISOString().slice(0,10);
+const gL=k=>{const a=JSON.parse(localStorage.getItem('bos_l')||'{}');return a[k]||{foods:[],exs:[]};};
+const sL=(k,v)=>{const a=JSON.parse(localStorage.getItem('bos_l')||'{}');a[k]=v;localStorage.setItem('bos_l',JSON.stringify(a));};
+const gW=()=>JSON.parse(localStorage.getItem('bos_w')||'[]');
+const sW=a=>localStorage.setItem('bos_w',JSON.stringify(a));
+
+// ── CALC ──
+const BMR=s=>Math.round(10*s.weight+6.25*s.height-5*s.age+(s.gender==='male'?5:-161));
+// 今日目标 = 系数 × 体重 × (1 - 缺口%)
+const TGT=s=>({
+  c:Math.round(s.weight*s.cC*(1-s.dp/100)),
+  p:Math.round(s.weight*s.cP*(1-s.dp/100)),
+  f:Math.round(s.weight*s.cF*(1-s.dp/100))
+});
+const KCAL=(c,p,f)=>Math.round(c*4+p*4+f*9);
+const SUM=l=>{let c=0,p=0,f=0,k=0,e=0;l.foods.forEach(x=>{c+=x.c;p+=x.p;f+=x.f;k+=x.k;});l.exs.forEach(x=>e+=x.k);return{c,p,f,k,e};};
+
+// ── NAV ──
+const BG_MAP={
+  today:"img/111.jpg",
+  log:  "img/222.jpg",
+  charts:"img/333.jpg",
+  settings:"img/444.jpg"
+};
+function goPage(id,btn){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('active');
+  if(btn)btn.classList.add('on');
+  document.getElementById('app').scrollTop=0;
+  document.body.style.backgroundImage=`url('${BG_MAP[id]}')`;
+  if(id==='charts')renderCharts();
+  if(id==='settings')loadStFrm();
+}
+
+// ── TODAY ──
+function updToday(){
+  const s=gS(),l=gL(tK()),t=TGT(s),sm=SUM(l),bmr=BMR(s);
+  const intK=KCAL(sm.c,sm.p,sm.f),dTgt=Math.round(bmr*(s.dp/100)),aD=bmr+sm.e-intK;
+  const now=new Date();
+  const ds=now.toLocaleDateString('zh-CN',{month:'short',day:'numeric',weekday:'short'});
+  document.getElementById('d-today').textContent=ds;
+  document.getElementById('d-log').textContent=ds;
+  // Targets
+  document.getElementById('t-c').textContent=t.c;
+  document.getElementById('t-p').textContent=t.p;
+  document.getElementById('t-f').textContent=t.f;
+  document.getElementById('cc').textContent=s.cC.toFixed(1);
+  document.getElementById('cp').textContent=s.cP.toFixed(1);
+  document.getElementById('cf').textContent=s.cF.toFixed(1);
+  document.getElementById('cdp').textContent=s.dp;
+  // Intake
+  document.getElementById('i-c').textContent=sm.c.toFixed(1);
+  document.getElementById('i-p').textContent=sm.p.toFixed(1);
+  document.getElementById('i-f').textContent=sm.f.toFixed(1);
+  const pc=(v,mx)=>Math.min(100,mx>0?v/mx*100:0).toFixed(1)+'%';
+  document.getElementById('b-c').style.width=pc(sm.c,t.c);
+  document.getElementById('b-p').style.width=pc(sm.p,t.p);
+  document.getElementById('b-f').style.width=pc(sm.f,t.f);
+  // Remaining (based on adjusted target)
+  document.getElementById('r-c').textContent=Math.max(0,t.c-sm.c).toFixed(1);
+  document.getElementById('r-p').textContent=Math.max(0,t.p-sm.p).toFixed(1);
+  document.getElementById('r-f').textContent=Math.max(0,t.f-sm.f).toFixed(1);
+  // Calorie overview
+  const uk='<span style="font-size:9px;color:var(--txt3);margin-left:2px;">kcal</span>';
+  document.getElementById('bmr-d').innerHTML=bmr+uk;
+  document.getElementById('ik-d').innerHTML=intK+uk;
+  document.getElementById('ek-d').innerHTML=sm.e+uk;
+  const oc=aD>=dTgt?'var(--green)':'var(--red)';
+  document.getElementById('ak-d').style.color=oc;
+  document.getElementById('ak-d').innerHTML=aD+uk;
+  // Holo card
+  document.getElementById('hc-pct').textContent=s.dp;
+  document.getElementById('hc-tkcal').textContent=dTgt+' kcal';
+  document.getElementById('hc-tkcal2').textContent=(bmr-dTgt)+' KCAL/DAY';
+  const ok=aD>=dTgt;
+  document.getElementById('hc-stat').textContent=ok?'✓ 已达标':'△ 未达标';
+  document.getElementById('hc-stat2').textContent=ok?'ON TRACK':'DEFICIT LOW';
+  const gp=dTgt>0?Math.min(100,Math.max(0,Math.round(aD/dTgt*100))):0;
+  document.getElementById('gpct').textContent=gp+'%';
+  renderGauge(gp);
+  renderMacro(t,sm);
+  renderLists(l);
+}
+
+// ── HOLOGRAPHIC CARD ──
+let fCtx,fW,fH,fScr=false,scrMask=null;
+let foilAnchor={x:0.30,y:0.40};
+
+function initHolo(){
+  const body=document.getElementById('hcBody');
+  const cv=document.getElementById('foilCanvas');
+  fW=body.offsetWidth;fH=body.offsetHeight;
+  cv.width=fW;cv.height=fH;
+  fCtx=cv.getContext('2d');
+  scrMask=document.createElement('canvas');
+  scrMask.width=fW;scrMask.height=fH;
+  paintFoil(fCtx,fW,fH,foilAnchor);
+  bindHolo();
+}
+
+function paintFoil(ctx,w,h,anchor){
+  ctx.clearRect(0,0,w,h);
+  _drawFoilGradient(ctx,w,h,anchor);
+  if(scrMask){
+    ctx.globalCompositeOperation='destination-out';
+    ctx.drawImage(scrMask,0,0);
+    ctx.globalCompositeOperation='source-over';
+  }
+}
+
+function _drawFoilGradient(ctx,w,h,anchor){
+  const cx=anchor.x*w,cy=anchor.y*h,r=w*0.78;
+  const grd=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+  grd.addColorStop(0.00,'rgba(218,255,35,1.00)');
+  grd.addColorStop(0.08,'rgba(178,255,68,0.98)');
+  grd.addColorStop(0.18,'rgba(100,238,110,0.94)');
+  grd.addColorStop(0.33,'rgba(28,218,138,0.88)');
+  grd.addColorStop(0.50,'rgba(0,188,168,0.74)');
+  grd.addColorStop(0.66,'rgba(0,98,162,0.44)');
+  grd.addColorStop(0.80,'rgba(5,28,82,0.16)');
+  grd.addColorStop(1.00,'rgba(0,0,0,0.00)');
+  ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
+  const fade=ctx.createLinearGradient(0,0,w,0);
+  fade.addColorStop(0,'rgba(0,0,0,0.00)');
+  fade.addColorStop(0.48,'rgba(0,0,0,0.00)');
+  fade.addColorStop(0.72,'rgba(0,0,0,0.52)');
+  fade.addColorStop(1.00,'rgba(0,0,0,0.88)');
+  ctx.fillStyle=fade;ctx.fillRect(0,0,w,h);
+  ctx.globalAlpha=0.13;ctx.fillStyle='#000';
+  for(let x=0;x<w;x+=5.2)for(let y=0;y<h;y+=5.2){ctx.beginPath();ctx.arc(x+1,y+1,.9,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  ctx.globalAlpha=0.04;ctx.strokeStyle='#fff';ctx.lineWidth=.7;
+  for(let y=0;y<h;y+=3){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.globalAlpha=1;
+}
+
+function scratchAt(x,y){
+  const sc=scrMask.getContext('2d');
+  const segs=14,bR=26;
+  sc.beginPath();
+  for(let i=0;i<=segs;i++){
+    const a=i/segs*Math.PI*2,r=bR+(Math.random()-.5)*18;
+    i===0?sc.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r):sc.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);
+  }
+  sc.closePath();sc.fillStyle='#000';sc.fill();
+  for(let i=0;i<8;i++){
+    const a=Math.random()*Math.PI*2,len=14+Math.random()*24;
+    sc.beginPath();sc.ellipse(x+Math.cos(a)*bR*.6,y+Math.sin(a)*bR*.6,len,4+Math.random()*8,a,0,Math.PI*2);sc.fill();
+  }
+  fCtx.globalCompositeOperation='destination-out';
+  fCtx.drawImage(scrMask,0,0);
+  fCtx.globalCompositeOperation='source-over';
+}
+
+function interpScratch(x1,y1,x2,y2){
+  const d=Math.hypot(x2-x1,y2-y1),st=Math.max(1,Math.floor(d/7));
+  for(let i=0;i<=st;i++)scratchAt(x1+(x2-x1)*i/st,y1+(y2-y1)*i/st);
+}
+
+function bindHolo(){
+  const hcard=document.getElementById('hcard');
+  const cv=document.getElementById('foilCanvas');
+  let lx,ly,hintGone=false;
+  const getXY=e=>{const r=cv.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return{x:t.clientX-r.left,y:t.clientY-r.top};};
+  const onHover=e=>{
+    const r=hcard.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+    const nx=(t.clientX-r.left)/r.width,ny=(t.clientY-r.top)/r.height;
+    const dx=nx-.5,dy=ny-.5;
+    hcard.style.transform=`perspective(1000px) rotateY(${dx*10}deg) rotateX(${-dy*10}deg) translateZ(3px)`;
+    const na={x:Math.max(.05,Math.min(.8,foilAnchor.x+dx*.18)),y:Math.max(.1,Math.min(.85,foilAnchor.y+dy*.14))};
+    paintFoil(fCtx,fW,fH,na);
+  };
+  const onLeave=()=>{
+    hcard.style.transition='transform .5s ease';
+    hcard.style.transform='';
+    paintFoil(fCtx,fW,fH,foilAnchor);
+    setTimeout(()=>hcard.style.transition='',500);
+  };
+  hcard.addEventListener('mousemove',onHover,{passive:true});
+  hcard.addEventListener('touchmove',onHover,{passive:true});
+  hcard.addEventListener('mouseleave',onLeave);
+  hcard.addEventListener('touchend',onLeave);
+  cv.addEventListener('mousedown',e=>{fScr=true;const p=getXY(e);lx=p.x;ly=p.y;scratchAt(p.x,p.y);hideHint();});
+  cv.addEventListener('touchstart',e=>{e.preventDefault();fScr=true;const p=getXY(e);lx=p.x;ly=p.y;scratchAt(p.x,p.y);hideHint();},{passive:false});
+  cv.addEventListener('mousemove',e=>{if(!fScr)return;const p=getXY(e);interpScratch(lx,ly,p.x,p.y);lx=p.x;ly=p.y;});
+  cv.addEventListener('touchmove',e=>{e.preventDefault();if(!fScr)return;const p=getXY(e);interpScratch(lx,ly,p.x,p.y);lx=p.x;ly=p.y;},{passive:false});
+  ['mouseup','touchend'].forEach(ev=>cv.addEventListener(ev,()=>fScr=false));
+  function hideHint(){if(!hintGone){hintGone=true;document.getElementById('hcHint').style.opacity='0';}}
+}
+
+document.getElementById('hc-up').onclick=()=>{const s=gS();if(s.dp<30){s.dp+=5;sS(s);updToday();}};
+document.getElementById('hc-dn').onclick=()=>{const s=gS();if(s.dp>10){s.dp-=5;sS(s);updToday();}};
+
+// ── 3-D TILT ──
+function initTilt(){
+  document.querySelectorAll('.card[data-tilt]').forEach(card=>{
+    const mv=e=>{
+      const r=card.getBoundingClientRect(),t=e.touches?e.touches[0]:e;
+      const x=(t.clientX-r.left)/r.width-.5,y=(t.clientY-r.top)/r.height-.5;
+      card.style.transform=`perspective(900px) rotateY(${x*9}deg) rotateX(${-y*9}deg) translateZ(2px)`;
+    };
+    const lv=()=>{
+      card.style.transition='transform .5s ease';
+      card.style.transform='';
+      setTimeout(()=>card.style.transition='transform .08s ease',500);
+    };
+    card.addEventListener('mousemove',mv,{passive:true});
+    card.addEventListener('touchmove',mv,{passive:true});
+    card.addEventListener('mouseleave',lv);
+    card.addEventListener('touchend',lv);
+  });
+}
+
+// ── CHARTS ──
+let cMacro,cGauge,cComp,cDef,cW;
+let compM='week',defM='week';
+
+const mkG=(ctx,h,c1,c2)=>{const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;};
+const pastK=n=>{const k=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);k.push(d.toISOString().slice(0,10));}return k;};
+const tickCfg={color:'rgba(255,255,255,0.35)',font:{family:'JBMono',size:8}};
+const gridCfg={color:'rgba(255,255,255,0.04)'};
+const scalesBase={x:{grid:{display:false},ticks:tickCfg,border:{display:false}},y:{grid:gridCfg,ticks:tickCfg,border:{display:false}}};
+
+function renderMacro(t,sm){
+  const el=document.getElementById('macroChart'),ctx=el.getContext('2d');
+  if(cMacro)cMacro.destroy();
+  const h=el.offsetHeight||186;
+  cMacro=new Chart(ctx,{
+    type:'bar',
+    data:{labels:['碳水','蛋白质','脂肪'],datasets:[
+      {label:'目标',data:[t.c,t.p,t.f],
+       backgroundColor:['rgba(79,140,255,.13)','rgba(0,229,160,.13)','rgba(255,214,10,.13)'],
+       borderColor:['rgba(79,140,255,.3)','rgba(0,229,160,.3)','rgba(255,214,10,.3)'],
+       borderWidth:1,borderRadius:5,barThickness:16},
+      {label:'摄入',data:[sm.c,sm.p,sm.f],
+       backgroundColor:[mkG(ctx,h,'rgba(79,140,255,.92)','rgba(79,140,255,.18)'),
+                        mkG(ctx,h,'rgba(0,229,160,.92)','rgba(0,229,160,.18)'),
+                        mkG(ctx,h,'rgba(255,214,10,.92)','rgba(255,214,10,.18)')],
+       borderColor:['#4f8cff','#00e5a0','#ffd60a'],borderWidth:1.5,borderRadius:5,barThickness:16,
+       glow:'rgba(100,180,255,.55)',glowBlur:18}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:scalesBase}
+  });
+}
+
+function renderGauge(pct){
+  const ctx=document.getElementById('gaugeChart').getContext('2d');
+  if(cGauge)cGauge.destroy();
+  const col=pct>=100?'#00e5a0':pct>=60?'#4f8cff':'#ff4d6d';
+  cGauge=new Chart(ctx,{
+    type:'doughnut',
+    data:{datasets:[{data:[pct,Math.max(0,100-pct)],backgroundColor:[col,'rgba(255,255,255,.05)'],borderWidth:0,borderRadius:4,glow:col,glowBlur:22}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'74%',rotation:-90,circumference:180,plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  });
+}
+
+function renderCharts(){
+  const s=gS(),t=TGT(s),bmr=BMR(s);
+  const AL=JSON.parse(localStorage.getItem('bos_l')||'{}');
+
+  // Completion
+  const ck=pastK(compM==='week'?7:30);
+  const cCtx=document.getElementById('compChart').getContext('2d');
+  if(cComp)cComp.destroy();
+  const cArr=ck.map(k=>{const l=AL[k]||{foods:[],exs:[]},sm=SUM(l);return t.c>0?Math.min(100,sm.c/t.c*100):0;});
+  const pArr=ck.map(k=>{const l=AL[k]||{foods:[],exs:[]},sm=SUM(l);return t.p>0?Math.min(100,sm.p/t.p*100):0;});
+  const fArr=ck.map(k=>{const l=AL[k]||{foods:[],exs:[]},sm=SUM(l);return t.f>0?Math.min(100,sm.f/t.f*100):0;});
+  const avg=arr=>arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):0;
+  document.getElementById('cl-c').textContent=avg(cArr)+'%';
+  document.getElementById('cl-p').textContent=avg(pArr)+'%';
+  document.getElementById('cl-f').textContent=avg(fArr)+'%';
+  const bt=compM==='week'?3:2;
+  // Max Y = (1 - deficit%) × 100, updates when deficit changes
+  const compMax=Math.round((1-s.dp/100)*100);
+  cComp=new Chart(cCtx,{
+    type:'bar',
+    data:{labels:ck.map(k=>k.slice(5)),datasets:[
+      {label:'碳水',data:cArr,backgroundColor:'rgba(0,122,255,0.75)',borderWidth:0,borderRadius:2,barThickness:bt,glow:'rgba(0,122,255,.6)',glowBlur:7},
+      {label:'蛋白质',data:pArr,backgroundColor:'rgba(52,199,89,0.75)',borderWidth:0,borderRadius:2,barThickness:bt,glow:'rgba(52,199,89,.6)',glowBlur:7},
+      {label:'脂肪',data:fArr,backgroundColor:'rgba(255,149,0,0.75)',borderWidth:0,borderRadius:2,barThickness:bt,glow:'rgba(255,149,0,.6)',glowBlur:7}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{...tickCfg,maxTicksLimit:compM==='week'?7:6},border:{display:false}},
+              y:{min:0,max:compMax,grid:gridCfg,ticks:{...tickCfg,callback:v=>v+'%',maxTicksLimit:4},border:{display:false}}}}
+  });
+
+  // Deficit trend + dot fill
+  const dk=pastK(defM==='week'?7:30);
+  const dCtx=document.getElementById('defChart').getContext('2d');
+  if(cDef)cDef.destroy();
+  const dD=dk.map(k=>{const l=AL[k]||{foods:[],exs:[]},sm=SUM(l);return bmr+sm.e-KCAL(sm.c,sm.p,sm.f);});
+  const dLast=dD.length-1;
+  cDef=new Chart(dCtx,{
+    type:'line',
+    data:{labels:dk.map(k=>k.slice(5)),datasets:[{
+      data:dD,fill:false,tension:.4,borderColor:'#00e5a0',borderWidth:2.5,backgroundColor:'transparent',
+      pointRadius:dD.map((_,i)=>i===dLast?7:0),
+      pointBackgroundColor:'transparent',
+      pointBorderColor:dD.map((_,i)=>i===dLast?'#00e5a0':'transparent'),
+      pointBorderWidth:2.5,
+      dotFill:true,dotFillColor:'rgba(0,229,160,1)',
+      glow:'rgba(0,229,160,0.85)',glowBlur:20
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:scalesBase}
+  });
+
+  // Weight – red
+  const wh=gW();
+  const wCtx=document.getElementById('wChart').getContext('2d');
+  if(cW)cW.destroy();
+  if(wh.length){
+    const lat=wh[wh.length-1];
+    document.getElementById('w-cur').textContent=lat.weight.toFixed(1)+' kg';
+    const wk=wh.filter(h=>(new Date()-new Date(h.date))/(864e5)<=7);
+    if(wk.length>=2){
+      const d=wk[wk.length-1].weight-wk[0].weight;
+      document.getElementById('w-dl').textContent=(d>=0?'+':'')+d.toFixed(1)+' kg';
+      document.getElementById('w-dl').style.color=d<=0?'var(--green)':'var(--red)';
+    }else{document.getElementById('w-dl').textContent='—';document.getElementById('w-dl').style.color='var(--txt2)';}
+    document.getElementById('w-days').textContent=wh.length;
+  }else{
+    document.getElementById('w-cur').textContent='—';
+    document.getElementById('w-dl').textContent='—';
+    document.getElementById('w-days').textContent='0';
+  }
+  const wEl=document.getElementById('wChart');
+  const wH=wEl.parentElement?wEl.parentElement.offsetHeight||200:200;
+  const wGr=wCtx.createLinearGradient(0,0,0,wH);
+  wGr.addColorStop(0,'rgba(255,59,48,0.38)');wGr.addColorStop(0.60,'rgba(255,59,48,0.10)');wGr.addColorStop(1,'rgba(255,59,48,0.00)');
+  const wL=wh.length-1;
+  cW=new Chart(wCtx,{
+    type:'line',
+    data:{labels:wh.map(h=>h.date.slice(5)),datasets:[{
+      data:wh.map(h=>h.weight),fill:true,tension:.35,borderColor:'#FF3B30',borderWidth:2.5,backgroundColor:wGr,
+      pointRadius:wh.map((_,i)=>i===wL?8:0),
+      pointBackgroundColor:'transparent',
+      pointBorderColor:wh.map((_,i)=>i===wL?'#FF3B30':'transparent'),
+      pointBorderWidth:2.5,
+      glow:'rgba(255,59,48,0.92)',glowBlur:26
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:tickCfg,border:{display:false}},
+        y:{grid:gridCfg,ticks:tickCfg,border:{display:false},
+           suggestedMin:wh.length?Math.min(...wh.map(h=>h.weight))-1:50,
+           suggestedMax:wh.length?Math.max(...wh.map(h=>h.weight))+1:80}
+      }}
+  });
+
+  renderMonthHeat();
+}
+
+// ── MONTHLY HEATMAP ──
+function renderMonthHeat(){
+  const cv=document.getElementById('monthHeat');if(!cv)return;
+  const AL=JSON.parse(localStorage.getItem('bos_l')||'{}');
+  const s=gS(),t=TGT(s);
+  const cols=7,rows=5,days=cols*rows;
+  const keys=[];
+  for(let i=days-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);keys.push(d.toISOString().slice(0,10));}
+  const comps=keys.map(k=>{
+    const l=AL[k]||{foods:[],exs:[]},sm=SUM(l);
+    if(!t.c||!t.p||!t.f)return 0;
+    return Math.min(1,(sm.c/t.c+sm.p/t.p+sm.f/t.f)/3);
+  });
+  const done=comps.filter(v=>v>=0.8).length;
+  const hel=document.getElementById('heat-stats');
+  if(hel)hel.textContent=done+'/'+days+'达标';
+  const W=cv.parentElement?cv.parentElement.offsetWidth-28:200;
+  // Rounded squares like ref 000, with gap
+  const gap=5,sq=Math.floor((W-(cols-1)*gap)/cols);
+  const H=rows*(sq+gap)-gap+2;
+  cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const rr=Math.min(5,sq*0.28); // corner radius
+  keys.forEach((k,i)=>{
+    const col=i%cols,row=Math.floor(i/cols);
+    const x=col*(sq+gap),y=row*(sq+gap)+1;
+    const v=comps[i];
+    // ref 000 palette: dim base → dark green → medium teal-green (#00e5a0) → bright lime
+    let fill;
+    if(v<=0.01){fill='rgba(255,255,255,0.07)';}
+    else if(v<0.25){fill='rgba(0,60,38,0.60)';}
+    else if(v<0.50){fill='rgba(0,110,68,0.72)';}
+    else if(v<0.75){fill='rgba(0,180,112,0.82)';}
+    else if(v<0.90){fill='rgba(0,229,160,0.88)';}
+    else{fill='rgba(178,255,200,0.95)';}
+    // glow on high completion
+    if(v>=0.75){ctx.shadowColor='rgba(0,229,160,0.50)';ctx.shadowBlur=6;}
+    else{ctx.shadowBlur=0;}
+    ctx.beginPath();
+    ctx.moveTo(x+rr,y);ctx.lineTo(x+sq-rr,y);ctx.arcTo(x+sq,y,x+sq,y+rr,rr);
+    ctx.lineTo(x+sq,y+sq-rr);ctx.arcTo(x+sq,y+sq,x+sq-rr,y+sq,rr);
+    ctx.lineTo(x+rr,y+sq);ctx.arcTo(x,y+sq,x,y+sq-rr,rr);
+    ctx.lineTo(x,y+rr);ctx.arcTo(x,y,x+rr,y,rr);ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();
+    ctx.shadowBlur=0;
+  });
+}
+
+function swComp(m){compM=m;['w','m'].forEach(x=>document.getElementById('ct-'+x).classList.remove('on'));document.getElementById('ct-'+m[0]).classList.add('on');renderCharts();}
+function swDef(m){defM=m;['w','m'].forEach(x=>document.getElementById('dt-'+x).classList.remove('on'));document.getElementById('dt-'+m[0]).classList.add('on');renderCharts();}
+
+// ── LOG ──
+['fc','fp','ff'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+  const c=+document.getElementById('fc').value||0,p=+document.getElementById('fp').value||0,f=+document.getElementById('ff').value||0;
+  document.getElementById('fk').value=Math.round(c*4+p*4+f*9)||'';
+}));
+document.getElementById('ex-t').addEventListener('change',calcEK);
+document.getElementById('ex-d').addEventListener('input',calcEK);
+function calcEK(){
+  const tv=document.getElementById('ex-t').value,d=+document.getElementById('ex-d').value||0;
+  if(!tv||!d){document.getElementById('ex-k').value='';return;}
+  document.getElementById('ex-k').value=Math.round(+tv.split('|')[1]*gS().weight*(d/60));
+}
+function addFood(){
+  const nm=document.getElementById('fn').value.trim();if(!nm){alert('请输入名称');return;}
+  const c=+document.getElementById('fc').value||0,p=+document.getElementById('fp').value||0,f=+document.getElementById('ff').value||0;
+  const l=gL(tK());l.foods.push({id:Date.now(),name:nm,c,p,f,k:Math.round(c*4+p*4+f*9)});
+  sL(tK(),l);['fn','fc','fp','ff','fk'].forEach(id=>document.getElementById(id).value='');updToday();
+}
+function addEx(){
+  const tv=document.getElementById('ex-t').value,d=+document.getElementById('ex-d').value||0;
+  if(!tv){alert('请选择运动');return;}if(!d){alert('请输入时长');return;}
+  const nm=document.getElementById('ex-t').options[document.getElementById('ex-t').selectedIndex].text;
+  const l=gL(tK());l.exs.push({id:Date.now(),name:nm,dur:d,k:Math.round(+tv.split('|')[1]*gS().weight*(d/60))});
+  sL(tK(),l);document.getElementById('ex-t').value='';document.getElementById('ex-d').value='';document.getElementById('ex-k').value='';updToday();
+}
+function delF(id){const l=gL(tK());l.foods=l.foods.filter(x=>x.id!==id);sL(tK(),l);updToday();}
+function delE(id){const l=gL(tK());l.exs=l.exs.filter(x=>x.id!==id);sL(tK(),l);updToday();}
+function renderLists(l){
+  const fl=document.getElementById('food-list');
+  fl.innerHTML=l.foods.length?'':'<div class="emp">暂无记录</div>';
+  l.foods.forEach(f=>{const d=document.createElement('div');d.className='li';d.innerHTML=`<div><div class="ln">${f.name}</div><div class="lm">碳 ${f.c}g · 蛋 ${f.p}g · 脂 ${f.f}g</div></div><div style="display:flex;align-items:center;"><span class="lk">${f.k}</span><span style="font-size:8px;color:var(--txt3);margin-left:2px;margin-right:6px;">kcal</span><button class="ld" onclick="delF(${f.id})">×</button></div>`;fl.appendChild(d);});
+  const el=document.getElementById('ex-list');
+  el.innerHTML=l.exs.length?'':'<div class="emp">暂无记录</div>';
+  l.exs.forEach(e=>{const d=document.createElement('div');d.className='li';d.innerHTML=`<div><div class="ln">${e.name}</div><div class="lm">${e.dur} 分钟</div></div><div style="display:flex;align-items:center;"><span class="lk">−${e.k}</span><span style="font-size:8px;color:var(--txt3);margin-left:2px;margin-right:6px;">kcal</span><button class="ld" onclick="delE(${e.id})">×</button></div>`;el.appendChild(d);});
+}
+
+// ── WEIGHT ──
+function logW(){
+  const v=+document.getElementById('w-in').value;if(!v||v<20||v>300){alert('请输入有效体重');return;}
+  const wh=gW(),td=tK(),ei=wh.findIndex(h=>h.date===td);
+  if(ei>=0)wh[ei].weight=v;else wh.push({date:td,weight:v});
+  wh.sort((a,b)=>a.date.localeCompare(b.date));sW(wh);
+  const s=gS();s.weight=v;sS(s);
+  document.getElementById('w-in').value='';renderCharts();
+}
+
+// ── SETTINGS ──
+function loadStFrm(){
+  const s=gS();
+  document.getElementById('s-g').value=s.gender;
+  document.getElementById('s-a').value=s.age;
+  document.getElementById('s-h').value=s.height;
+  document.getElementById('s-w').value=s.weight;
+  document.getElementById('s-cc').value=s.cC;
+  document.getElementById('s-cp').value=s.cP;
+  document.getElementById('s-cf').value=s.cF;
+  document.getElementById('bmr-pv').textContent=BMR(s);
+  ['s-g','s-a','s-h','s-w'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{
+    document.getElementById('bmr-pv').textContent=BMR({gender:document.getElementById('s-g').value,age:+document.getElementById('s-a').value||25,height:+document.getElementById('s-h').value||175,weight:+document.getElementById('s-w').value||70});
+  }));
+}
+function saveSt(){
+  sS({gender:document.getElementById('s-g').value,age:+document.getElementById('s-a').value||25,height:+document.getElementById('s-h').value||175,weight:+document.getElementById('s-w').value||70,cC:+document.getElementById('s-cc').value||3,cP:+document.getElementById('s-cp').value||2,cF:+document.getElementById('s-cf').value||1,dp:gS().dp});
+  updToday();goPage('today',document.querySelector('.nb[data-p="today"]'));
+}
+
+// ── INIT ──
+window.addEventListener('DOMContentLoaded',()=>{
+  updToday();initTilt();
+  requestAnimationFrame(()=>setTimeout(initHolo,100));
+});
+</script>
+</body>
+</html>
